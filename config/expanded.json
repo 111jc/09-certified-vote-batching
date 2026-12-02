@@ -1,0 +1,10 @@
+{
+  "study": "expanded-v1", "dev_blocks": 8, "test_blocks": 64, "bank_k": 32,
+  "live_k": 16, "slots": 3, "questions_per_block": 2,
+  "seed_salt": "cvb-09-replication-v1", "bootstrap_seed": 19021202, "bootstrap_draws": 10000,
+  "temperature": 0.7, "top_p": 0.9, "top_k": 40, "n_predict": 16,
+  "methods": ["full", "strict1", "fixed4", "rr", "li1", "li4", "li_safe", "asc", "safe"],
+  "replay_k": [8, 16, 32], "replay_slots": [1, 2, 3, 6],
+  "model_revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+  "engine": "llama.cpp b6421", "backend": "Vulkan", "threads_per_worker": 1
+}
