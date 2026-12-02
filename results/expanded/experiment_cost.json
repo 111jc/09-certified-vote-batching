@@ -1,0 +1,16 @@
+{
+  "dev": {
+    "reference_tickets": 512,
+    "reference_tokens": 2405,
+    "summed_timed_wall_s": 116.26992619998055,
+    "timed_tickets": 1095,
+    "timed_tokens": 5114
+  },
+  "test": {
+    "reference_tickets": 4096,
+    "reference_tokens": 18505,
+    "summed_timed_wall_s": 1531.4523679999256,
+    "timed_tickets": 15902,
+    "timed_tokens": 69965
+  }
+}

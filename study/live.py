@@ -1,10 +1,9 @@
 """Run warm, paired inference. Numbered blocks are persisted only after successful runs."""
 import argparse
 import concurrent.futures as futures
-import os
+from contextlib import contextmanager
 import queue
 import random
-import sys
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -65,7 +64,13 @@ def collect(phase, cfg_path, data, output):
     identity = output / "identity.json"
     if identity.exists() and read_json(identity)["sha256"] != fingerprint:
         raise ValueError("output directory belongs to a different run")
-    write_json(identity, dict(study=cfg["study"], sha256=fingerprint))
+    if not identity.exists():
+        write_json(identity, dict(study=cfg["study"], sha256=fingerprint))
+    methods_for_phase = list(cfg["methods"]) if phase == "test" else ["full", "li1", "li4", "safe", "strict1"]
+    if all((bank_dir / f"{i:03}.jsonl.gz").exists() and
+           all((live_dir / f"{i:03}-{m}.jsonl.gz").exists() for m in methods_for_phase) for i in groups):
+        print(f"{phase} already complete", flush=True)
+        return
     with Service(cfg, ROOT/".cache"/"service"/phase) as service, futures.ThreadPoolExecutor(cfg["slots"]) as pool, Monitor([p.pid for p in service.workers]) as monitor:
         # Use one development question, even when about to time a test block.
         warm = next(q for q in rows if q["split"] == "dev" and q["dataset"] == "arith")
@@ -88,7 +93,7 @@ def collect(phase, cfg_path, data, output):
             bank = {(r["qid"], r["index"]):r for r in lines(bankfile)}
             assert len(bank) == len(items) * cfg["bank_k"]
             k = cfg["live_k"] if phase == "test" else 16
-            methods = list(cfg["methods"]) if phase == "test" else ["full", "li1", "li4", "safe", "strict1"]
+            methods = methods_for_phase.copy()
             random.Random(f"{cfg['seed_salt']}|{phase}|{block}").shuffle(methods)
             for order, method in enumerate(methods):
                 target = live_dir / f"{block:03}-{method}.jsonl.gz"
@@ -116,11 +121,33 @@ def collect(phase, cfg_path, data, output):
                 print("preregistered session limit reached", flush=True)
                 break
 
+@contextmanager
+def exclusive_output(output):
+    """Windows releases the advisory lock on exit, including a crashed owner."""
+    import msvcrt
+    lockdir = ROOT / ".cache" / "locks"
+    lockdir.mkdir(parents=True, exist_ok=True)
+    with (lockdir / (digest(str(output.resolve()).casefold()) + ".lock")).open("a+b") as f:
+        if f.tell() == 0:
+            f.write(b"0")
+            f.flush()
+        f.seek(0)
+        try:
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        except OSError as exc:
+            raise RuntimeError("another physical run owns this output directory") from exc
+        try:
+            yield
+        finally:
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("phase", choices=("dev","test"))
-    p.add_argument("--config", type=Path, default=ROOT / "config/pilot.json")
+    p.add_argument("--config", type=Path, default=ROOT / "config/pilot-stable.json")
     p.add_argument("--data", type=Path, default=ROOT / "data")
     p.add_argument("--output", type=Path, required=True)
     args = p.parse_args()
-    collect(args.phase, args.config, args.data, args.output)
+    with exclusive_output(args.output):
+        collect(args.phase, args.config, args.data, args.output)

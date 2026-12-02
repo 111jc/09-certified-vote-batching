@@ -1,0 +1,7 @@
+dataset,k,votes,invalid,invalid_limit,invalid_eos,capped,min_tokens,p50_tokens,p95_tokens,max_tokens
+gsm,8,128,61,33,28,33,2,4,16,16
+arith,8,128,10,0,10,0,2,3,10,15
+gsm,16,256,123,66,57,66,2,4,16,16
+arith,16,256,20,2,18,2,2,3,10,16
+gsm,32,512,224,116,108,116,2,4,16,16
+arith,32,512,41,3,38,3,2,3,10,16

@@ -78,11 +78,11 @@ def analyze(source,out):
     x=stats[0]
     return (f"小试结束后，用全部 32 道小试测试题做了探索性积压实验。每四个原块合成一个八题批次，"
             f"完成 {x['n']}/4 个三槽实机块，仍使用 K=8。严格逐票平均 {x['base']:.3f} 秒，安全批量 {x['proposed']:.3f} 秒。"
-            f"节省 {x['delta']:.3f} 秒，95% 区间 [{x['delta_lo']:.3f}, {x['delta_hi']:.3f}]，"
-            f"相对节省 {x['pct']:.1f}%，区间 [{x['pct_lo']:.1f}, {x['pct_hi']:.1f}]%。"
+            f"按逐票减安全批量计算，差值 {x['delta']:.4f} 秒，95% 区间 [{x['delta_lo']:.4f}, {x['delta_hi']:.4f}]，"
+            f"相对节省 {x['pct']:.2f}%，区间 [{x['pct_lo']:.2f}, {x['pct_hi']:.2f}]%。"
             f"两法各发 {x['safe_tickets']} 票。四块区间只描述这组负载，复用的题目不计为新样本。"
             " [实机积压消融与强对照](results/backlog_physical_comparisons.csv)")
-    
+
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--output",type=Path,required=True)

@@ -1,0 +1,42 @@
+$ lake --version
+Lake version 5.0.0-6caaee8 (Lean version 4.19.0)
+
+$ lake build
+ℹ [2/3] Replayed VoteBatch
+info: .\.\.\.\VoteBatch.lean:216:0: 'VoteBatch.pair_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: .\.\.\.\VoteBatch.lean:217:0: 'VoteBatch.empty_gap' does not depend on any axioms
+info: .\.\.\.\VoteBatch.lean:218:0: 'VoteBatch.before_half_not_strict' depends on axioms: [propext, Quot.sound]
+info: .\.\.\.\VoteBatch.lean:219:0: 'VoteBatch.strict_lock' depends on axioms: [propext, Quot.sound]
+info: .\.\.\.\VoteBatch.lean:220:0: 'VoteBatch.locked_winner' depends on axioms: [propext, Quot.sound]
+info: .\.\.\.\VoteBatch.lean:221:0: 'VoteBatch.gap_growth' depends on axioms: [propext, Quot.sound]
+info: .\.\.\.\VoteBatch.lean:222:0: 'VoteBatch.no_early_lock' depends on axioms: [propext, Quot.sound]
+info: .\.\.\.\VoteBatch.lean:223:0: 'VoteBatch.width_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: .\.\.\.\VoteBatch.lean:224:0: 'VoteBatch.width_le_until_trigger' depends on axioms: [propext, Quot.sound]
+info: .\.\.\.\VoteBatch.lean:225:0: 'VoteBatch.all_leader_growth' depends on axioms: [propext, Quot.sound]
+info: .\.\.\.\VoteBatch.lean:226:0: 'VoteBatch.width_tight' depends on axioms: [propext, Quot.sound]
+info: .\.\.\.\VoteBatch.lean:227:0: 'VoteBatch.tie_lock_requires_gap' depends on axioms: [propext, Quot.sound]
+info: .\.\.\.\VoteBatch.lean:228:0: 'VoteBatch.no_early_tie_lock' depends on axioms: [propext, Quot.sound]
+info: .\.\.\.\VoteBatch.lean:229:0: 'VoteBatch.commit_buffered' does not depend on any axioms
+info: .\.\.\.\VoteBatch.lean:230:0: 'VoteBatch.committed_prefix' depends on axioms: [propext]
+info: .\.\.\.\VoteBatch.lean:231:0: 'VoteBatch.ordered_lock' depends on axioms: [propext, Quot.sound]
+info: .\.\.\.\VoteBatch.lean:232:0: 'VoteBatch.ordered_terminal' depends on axioms: [propext, Classical.choice, Quot.sound]
+Build completed successfully.
+
+$ lake env lean VoteBatch.lean
+'VoteBatch.pair_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'VoteBatch.empty_gap' does not depend on any axioms
+'VoteBatch.before_half_not_strict' depends on axioms: [propext, Quot.sound]
+'VoteBatch.strict_lock' depends on axioms: [propext, Quot.sound]
+'VoteBatch.locked_winner' depends on axioms: [propext, Quot.sound]
+'VoteBatch.gap_growth' depends on axioms: [propext, Quot.sound]
+'VoteBatch.no_early_lock' depends on axioms: [propext, Quot.sound]
+'VoteBatch.width_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'VoteBatch.width_le_until_trigger' depends on axioms: [propext, Quot.sound]
+'VoteBatch.all_leader_growth' depends on axioms: [propext, Quot.sound]
+'VoteBatch.width_tight' depends on axioms: [propext, Quot.sound]
+'VoteBatch.tie_lock_requires_gap' depends on axioms: [propext, Quot.sound]
+'VoteBatch.no_early_tie_lock' depends on axioms: [propext, Quot.sound]
+'VoteBatch.commit_buffered' does not depend on any axioms
+'VoteBatch.committed_prefix' depends on axioms: [propext]
+'VoteBatch.ordered_lock' depends on axioms: [propext, Quot.sound]
+'VoteBatch.ordered_terminal' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,7 +1,10 @@
 import itertools
+import math
 import unittest
 from collections import Counter
+from fractions import Fraction
 from study.scheduler import Dispatcher, replay
+from study.examples import timing_witness
 from study.votes import INVALID, certified, first_stop, normalize, priority, safe_width, top
 
 def oracle(xs):
@@ -50,6 +53,29 @@ class VotingTests(unittest.TestCase):
                     outcomes = {oracle(prefix+s) for s in itertools.product(alphabet, repeat=r)}
                     self.assertEqual(certified(Counter(prefix), r, "li"), len(outcomes)==1)
 
+    def test_asc_matches_beta_integral(self):
+        # Independent exact integral of x^a (1-x)^b on [1/2,1] and [0,1].
+        for a in range(1,33):
+            for b in range(min(a,32-a)+1):
+                terms=[Fraction((-1)**j*math.comb(b,j),a+j+1) for j in range(b+1)]
+                integral=sum(terms)
+                upper=sum(v*(1-Fraction(1,2**(a+j+1))) for j,v in enumerate(terms))
+                self.assertEqual(certified(Counter({"0":a,"1":b}),3,"asc"), upper/integral>=Fraction(19,20))
+
+    def test_change_of_leader_and_tight_width(self):
+        for n in range(5):
+            for p in itertools.product(("0","1","2"),repeat=n):
+                lead,a,b=top(Counter(p))
+                for suffix in itertools.product(("0","1","2","3"),repeat=2):
+                    _,c,d=top(Counter(p+suffix))
+                    self.assertLessEqual(c-d,a-b+2)
+                for r in range(max(1,a-b),8):
+                    width=safe_width(r,a-b)
+                    if width<r:
+                        augmented=p+(lead or "0",)*width
+                        _,c,d=top(Counter(augmented))
+                        self.assertGreater(c-d,r-width)
+
     def test_wave_and_ownership(self):
         plan = Dispatcher(["A"], 3, 2, "safe")
         j0, j1 = plan.issue(), plan.issue()
@@ -77,5 +103,9 @@ class VotingTests(unittest.TestCase):
                     if method == "safe": self.assertEqual(q.issued,first_stop(xs,"strict")[0])
                     if method == "li_safe": self.assertEqual(q.issued,first_stop(xs,"li")[0])
                     self.assertEqual(sorted(j["index"] for j in jobs if j["qid"]==qid),list(range(q.issued)))
+
+    def test_timing_can_degrade(self):
+        x=timing_witness()
+        self.assertEqual((x["k"],x["elapsed"]["strict1"],x["elapsed"]["safe"]),(2,3,4))
 
 if __name__ == "__main__": unittest.main()

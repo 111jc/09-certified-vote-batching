@@ -47,6 +47,12 @@ theorem pair_exists (p : List α) (u v : α) (uv : u ≠ v) :
 
 theorem empty_gap (w r : α) : gap ([] : List α) w r = 0 := rfl
 
+theorem before_half_not_strict (p : List α) (w r : α) {R : Nat} (early : p.length ≤ R) :
+    gap p w r ≤ R := by
+  have h : p.count w ≤ p.length := List.count_le_length
+  unfold gap
+  omega
+
 private theorem count_mono (p s : List α) (x : α) :
     p.count x ≤ (p ++ s).count x := by simp
 
@@ -100,6 +106,69 @@ theorem no_early_lock {p s : List α} {w r w' r' : α} {R : Nat}
   have growth := gap_growth old new
   omega
 
+/-- A live wave always contains at least one ticket and fits in the remaining budget. -/
+theorem width_bounds {R m : Nat} (pos : 0 < R) : 0 < width R m ∧ width R m ≤ R := by
+  unfold width
+  omega
+
+theorem width_le_until_trigger {p s : List α} {w r w' r' : α} {R : Nat}
+    (old : PairAt p w r) (new : PairAt (p ++ s) w' r') (pos : 0 < R)
+    (unlocked : gap p w r ≤ R) (trigger : R - s.length < gap (p ++ s) w' r') :
+    width R (gap p w r) ≤ s.length := by
+  by_cases hn : s.length < width R (gap p w r)
+  · have := no_early_lock old new pos unlocked hn
+    omega
+  · omega
+
+/-- Voting for the current leader attains the margin-growth bound exactly. -/
+theorem all_leader_growth {p : List α} {w r : α} (old : PairAt p w r) (j : Nat) :
+    PairAt (p ++ List.replicate j w) w r ∧
+    gap (p ++ List.replicate j w) w r = gap p w r + j := by
+  have unchanged (x : α) (hx : x ≠ w) : (p ++ List.replicate j w).count x = p.count x := by
+    simp [List.count_replicate, Ne.symm hx]
+  constructor
+  · refine ⟨old.distinct, ?_, ?_⟩
+    · intro x
+      by_cases e : x = w
+      · subst x
+        exact Nat.le_refl _
+      · rw [unchanged x e]
+        exact Nat.le_trans (old.first x) (count_mono p _ w)
+    · intro x hx
+      rw [unchanged x hx, unchanged r old.distinct.symm]
+      exact old.second x hx
+  · unfold gap
+    rw [unchanged r old.distinct.symm]
+    simp only [List.count_append, List.count_replicate_self]
+    have hr := old.first r
+    omega
+
+/-- When the budget permits another ticket, a wave one longer can overissue. -/
+theorem width_tight {p : List α} {w r : α} {R : Nat} (old : PairAt p w r)
+    (unlocked : gap p w r ≤ R) (room : width R (gap p w r) < R) :
+    R - width R (gap p w r) < gap (p ++ List.replicate (width R (gap p w r)) w) w r := by
+  rw [(all_leader_growth old _).2]
+  unfold width at *
+  omega
+
+/-- Losing a tie is allowed here: every rival must still fit below or at the leader. -/
+theorem tie_lock_requires_gap {p : List α} {w r : α} {R : Nat}
+    (pair : PairAt p w r) (noOvertake : ∀ x, x ≠ w → p.count x + R ≤ p.count w) :
+    R ≤ gap p w r := by
+  have hr := noOvertake r pair.distinct.symm
+  unfold gap
+  omega
+
+def tieWidth (R m : Nat) : Nat := min R (max 1 ((R - m + 1) / 2))
+
+theorem no_early_tie_lock {p s : List α} {w r w' r' : α} {R : Nat}
+    (old : PairAt p w r) (new : PairAt (p ++ s) w' r') (positive : 0 < s.length)
+    (short : s.length < tieWidth R (gap p w r)) :
+    gap (p ++ s) w' r' < R - s.length := by
+  have small := Nat.lt_of_lt_of_le short (Nat.min_le_right R (max 1 ((R - gap p w r + 1) / 2)))
+  have growth := gap_growth old new
+  omega
+
 /-- A receipt's index denotes its place in a fixed, immutable tape. -/
 inductive Commits (tape : List α) : List α → Prop
   | nil : Commits tape []
@@ -146,10 +215,17 @@ theorem ordered_terminal {tape p : List α} (h : Commits tape p)
 
 #print axioms pair_exists
 #print axioms empty_gap
+#print axioms before_half_not_strict
 #print axioms strict_lock
 #print axioms locked_winner
 #print axioms gap_growth
 #print axioms no_early_lock
+#print axioms width_bounds
+#print axioms width_le_until_trigger
+#print axioms all_leader_growth
+#print axioms width_tight
+#print axioms tie_lock_requires_gap
+#print axioms no_early_tie_lock
 #print axioms commit_buffered
 #print axioms committed_prefix
 #print axioms ordered_lock

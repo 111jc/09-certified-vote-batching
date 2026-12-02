@@ -1,0 +1,15 @@
+$ python -m unittest discover -s tests -v
+test_absent_tie_and_example (test_voting.VotingTests.test_absent_tie_and_example) ... ok
+test_all_tapes (test_voting.VotingTests.test_all_tapes) ... ok
+test_asc_matches_beta_integral (test_voting.VotingTests.test_asc_matches_beta_integral) ... ok
+test_change_of_leader_and_tight_width (test_voting.VotingTests.test_change_of_leader_and_tight_width) ... ok
+test_format (test_voting.VotingTests.test_format) ... ok
+test_out_of_order (test_voting.VotingTests.test_out_of_order) ... ok
+test_sharp_open_certificate (test_voting.VotingTests.test_sharp_open_certificate) ... ok
+test_timing_can_degrade (test_voting.VotingTests.test_timing_can_degrade) ... ok
+test_wave_and_ownership (test_voting.VotingTests.test_wave_and_ownership) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.315s
+
+OK

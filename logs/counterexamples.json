@@ -1,0 +1,76 @@
+{
+  "asc_095": {
+    "early": "1",
+    "full": "0",
+    "k": 8,
+    "prefix": 4,
+    "tape": [
+      "1",
+      "1",
+      "1",
+      "1",
+      "0",
+      "0",
+      "0",
+      "0"
+    ]
+  },
+  "extra_speculation": {
+    "initial_safe_width": 2,
+    "issued_if_one_more": 3,
+    "k": 3,
+    "strict_stop": 2,
+    "tape": [
+      "0",
+      "0",
+      "0"
+    ]
+  },
+  "given_example": {
+    "k": 15,
+    "margin": 6,
+    "prefix": [
+      "2",
+      "2",
+      "8",
+      "8",
+      "8",
+      "8",
+      "8",
+      "8",
+      "8",
+      "8"
+    ],
+    "remaining": 5,
+    "winner": "8"
+  },
+  "replace_gt_with_ge": {
+    "early": "1",
+    "full": "0",
+    "k": 2,
+    "prefix": 1,
+    "tape": [
+      "1",
+      "0"
+    ]
+  },
+  "timing": {
+    "all_answers": "0",
+    "durations": [
+      2,
+      1,
+      1,
+      2
+    ],
+    "elapsed": {
+      "safe": 4.0,
+      "strict1": 3.0
+    },
+    "k": 2,
+    "question_order": [
+      "A",
+      "B"
+    ],
+    "slots": 2
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "capture": "2026-12-02T16:32:36.8695682+08:00",
+  "cpu": {
+    "Name": "AMD Ryzen 7 8845HS w/ Radeon 780M Graphics",
+    "NumberOfCores": 8,
+    "NumberOfLogicalProcessors": 16
+  },
+  "gpu": [
+    {
+      "AdapterRAM": null,
+      "DriverVersion": "15.6.5.199",
+      "Name": "GameViewer Virtual Display Adapter"
+    },
+    {
+      "AdapterRAM": 4293918720,
+      "DriverVersion": "31.0.24031.5001",
+      "Name": "AMD Radeon 780M Graphics"
+    }
+  ],
+  "os": "Microsoft Windows 11 专业版",
+  "os_version": "10.0.26200",
+  "python": "Python 3.13.13",
+  "ram_free_kib": 4960496,
+  "ram_total_kib": 29141656,
+  "workspace_free_bytes": 356397723648
+}

@@ -42,6 +42,8 @@ def evaluate(expr):
     raise ValueError(expr)
 
 def build(cfg, out):
+    if cfg["questions_per_block"] != 2:
+        raise ValueError("the mixed workload design requires one GSM and one arithmetic item per block")
     salt = cfg["seed_salt"]
     manifests = []
     excluded = set()

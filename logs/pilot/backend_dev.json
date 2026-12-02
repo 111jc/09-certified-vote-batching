@@ -1,0 +1,11 @@
+{
+  "lines": [
+    "ggml_vulkan: 0 = AMD Radeon 780M Graphics (AMD proprietary driver) | uma: 1 | fp16: 1 | bf16: 0 | warp size: 64 | shared memory: 32768 | int dot: 1 | matrix cores: KHR_coopmat",
+    "build: 6421 (e68aa10d) with clang version 19.1.5 for x86_64-pc-windows-msvc",
+    "print_info: model params     = 630.17 M",
+    "load_tensors: offloaded 25/25 layers to GPU",
+    "llama_context: n_ctx_per_seq = 512",
+    "llama_context: n_ctx_per_seq (512) < n_ctx_train (32768) -- the full capacity of the model will not be utilized"
+  ],
+  "worker_count": 3
+}
