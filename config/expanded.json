@@ -6,5 +6,5 @@
   "methods": ["full", "strict1", "fixed4", "rr", "li1", "li4", "li_safe", "asc", "safe"],
   "replay_k": [8, 16, 32], "replay_slots": [1, 2, 3, 6],
   "model_revision": "9217f5db79a29953eb74d5343926648285ec7e67",
-  "engine": "llama.cpp b6421", "backend": "Vulkan", "threads_per_worker": 1
+  "engine": "llama.cpp b6421", "backend": "Vulkan", "engine_profile": "vulkan-f32", "threads_per_worker": 1
 }

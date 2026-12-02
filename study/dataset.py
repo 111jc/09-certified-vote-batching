@@ -1,6 +1,5 @@
 """Frozen question selection. The scheduler never sees gold, seeds of rivals, or future answers."""
 import argparse
-import json
 import re
 from pathlib import Path
 from .io_utils import ROOT, digest, lines, read_json, seed, write_json, write_lines
@@ -45,12 +44,21 @@ def evaluate(expr):
 def build(cfg, out):
     salt = cfg["seed_salt"]
     manifests = []
+    excluded = set()
+    prior_ids = set()
+    if cfg["study"] == "expanded-v1":
+        if out.resolve() == (ROOT / "data").resolve():
+            raise ValueError("use a separate directory for the expanded study")
+        prior = lines(ROOT / "data/questions.jsonl")
+        excluded = {q["question"] for q in prior}
+        prior_ids = {q["qid"] for q in prior}
     for split, upstream in (("dev", "train"), ("test", "test")):
         items = lines(ROOT / ".cache" / "gsm" / f"{upstream}.jsonl")
         # Keep integer-valued gold under our declared output alphabet; never filter by model output.
         indices = [i for i, x in enumerate(items) if re.fullmatch(r"-?\d+", x["answer"].rsplit("####", 1)[-1].strip().replace(",", ""))]
+        indices = [i for i in indices if f"gsm-{upstream}-{i}" not in prior_ids and items[i]["question"] not in excluded]
         indices.sort(key=lambda i: digest(f"{salt}|gsm|{upstream}|{i}"))
-        seen = set()
+        seen = set(excluded)
         for block in range(cfg[f"{split}_blocks"]):
             i = indices[block]
             item = items[i]
