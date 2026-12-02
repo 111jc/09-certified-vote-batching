@@ -1,0 +1,5 @@
+{"version": "1.1.0",
+ "packagesDir": ".lake/packages",
+ "packages": [],
+ "name": "certified_vote_batching",
+ "lakeDir": ".lake"}

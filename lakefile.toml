@@ -1,0 +1,6 @@
+name = "certified_vote_batching"
+version = "0.1.0"
+defaultTargets = ["VoteBatch"]
+
+[[lean_lib]]
+name = "VoteBatch"

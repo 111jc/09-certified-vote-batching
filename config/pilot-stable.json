@@ -1,0 +1,43 @@
+{
+  "backend": "Vulkan",
+  "bank_k": 32,
+  "bootstrap_draws": 10000,
+  "bootstrap_seed": 9021202,
+  "dev_blocks": 4,
+  "engine": "llama.cpp b6421",
+  "engine_profile": "vulkan-f32",
+  "live_k": 8,
+  "methods": [
+    "full",
+    "strict1",
+    "fixed4",
+    "rr",
+    "li1",
+    "li4",
+    "li_safe",
+    "asc",
+    "safe"
+  ],
+  "model_revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+  "n_predict": 16,
+  "questions_per_block": 2,
+  "replay_k": [
+    8,
+    16,
+    32
+  ],
+  "replay_slots": [
+    1,
+    2,
+    3,
+    6
+  ],
+  "seed_salt": "cvb-09-v1",
+  "slots": 3,
+  "study": "pilot-v1",
+  "temperature": 0.7,
+  "test_blocks": 16,
+  "threads_per_worker": 1,
+  "top_k": 40,
+  "top_p": 0.9
+}
