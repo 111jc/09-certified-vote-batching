@@ -1,0 +1,12 @@
+{
+  "title": "Parallel Sampling That Preserves a Fixed-Budget Plurality Vote",
+  "upload_type": "software",
+  "version": "v1.0.0",
+  "publication_date": "2026-12-03",
+  "creators": [{"name": "Liang, Jiacong"}],
+  "description": "<p>Software and reproduction package with Chinese and English editions of an independent research report by Jiacong Liang (梁家聪). It includes the ordered scheduler, a Lean 4 proof, executable arithmetic data, per-ticket GPU logs, paired analyses and reproducible figure data. The first-lock vote count is preserved pathwise. Elapsed-time effects depend on the workload and device.</p><p>Original software and Lean proofs: MIT. New bilingual papers and original figure: CC BY 4.0. Earlier MIT grants and third-party notices are retained. The DOI identifies this version of the software and reproduction package.</p>",
+  "access_right": "open",
+  "license": "mit",
+  "keywords": ["plurality voting", "inference scheduling", "formal verification", "reproducibility"],
+  "related_identifiers": [{"identifier": "https://github.com/111jc/09-certified-vote-batching/tree/v1.0.0", "relation": "isSupplementTo", "scheme": "url"}]
+}

@@ -11,6 +11,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from checksums import verify_manifest
 from tables import build
+from paper_data import generate as generate_ieee_data
 from study.dataset import evaluate, prompt
 from study.examples import examples
 from study.io_utils import digest, lines, read_json, seed
@@ -45,6 +46,7 @@ def check_splits():
 def compare_files(tmp):
     files=[p.relative_to(ROOT) for p in (ROOT/"results").rglob("*") if p.is_file()]
     files.extend([Path("PAPER.md"),Path("paper/CONFIRMATION.md")])
+    files.extend(p.relative_to(ROOT) for p in (ROOT/"paper/generated").iterdir() if p.is_file())
     if {p.relative_to(tmp) for p in (tmp/"results").rglob("*") if p.is_file()}!={p for p in files if p.parts[0]=="results"}:
         raise ValueError("result table inventory changed")
     for name in files:
@@ -81,6 +83,7 @@ def main():
         if args.lean:
             subprocess.run([sys.executable,str(ROOT/"scripts/proof.py"),"--log",str(tmp/"lean-build.txt")],cwd=ROOT,check=True)
         build(tmp)
+        generate_ieee_data(tmp/"paper/generated",tmp/"results")
         print(f"Matched {compare_files(tmp)} rebuilt papers and result files byte for byte (JSONL after decompression).",flush=True)
 
 if __name__=="__main__":main()

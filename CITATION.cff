@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "Please cite this software and reproduction package when using its scheduler, proofs or measurements."
+type: software
+title: "Parallel Sampling That Preserves a Fixed-Budget Plurality Vote"
+authors:
+  - family-names: Liang
+    given-names: Jiacong
+version: v1.0.0
+date-released: 2026-12-03
+repository-code: "https://github.com/111jc/09-certified-vote-batching"
+url: "https://github.com/111jc/09-certified-vote-batching/releases/tag/v1.0.0"
+license: MIT
+abstract: "Software and reproduction package with bilingual research reports, a Lean-verified wave bound, ordered sampling schedules and paired GPU measurements. The software and proofs use MIT. The new reports and original figure use CC BY 4.0. Separate notices apply to third-party inputs."
+keywords:
+  - plurality voting
+  - inference scheduling
+  - formal verification
+  - reproducibility

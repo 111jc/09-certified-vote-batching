@@ -2,7 +2,8 @@
 
 |对象|版本或标识|许可与交付方式|
 |---|---|---|
-|原创 Python、Lean 证明、论文、调度日志及汇总|本仓库 Git 提交和 SHA256SUMS|[MIT](LICENSE)|
+|原创 Python、Lean 证明、原 Markdown 研究记录、调度日志及汇总|本仓库 Git 提交和 SHA256SUMS|[MIT](LICENSE)|
+|新版中英文 IEEE 格式研究报告及原创图|paper/en.tex、paper/zh.tex、article-common.tex 与对应 PDF|[CC BY 4.0](licenses/CC-BY-4.0.txt)，保留既有材料的原授权。[许可边界](LICENSE-SCOPE.md)|
 |自建算术文字题、答案程序、划分|study/dataset.py 与清单中的算术表达式|原创部分随仓库以 MIT 提供。|
 |GSM8K 数据|openai/grade-school-math 的 3101c7d5072418e28b9008a6636bde82a006892c|官方仓库采用 MIT，随所选题目保存原始版权声明。未附整个上游语料，可用获取脚本校验两份 JSONL。[原许可](licenses/GSM8K.txt) · [固定仓库](https://github.com/openai/grade-school-math/tree/3101c7d5072418e28b9008a6636bde82a006892c)|
 |Qwen2.5-0.5B-Instruct-GGUF|官方修订 9217f5db79a29953eb74d5343926648285ec7e67，Q4_K_M，491,400,032 字节，SHA-256 74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db|权重采用 Apache-2.0。仓库提供下载验证脚本，权重只存入被忽略的本地缓存。[原许可](licenses/Qwen2.5-Apache-2.0.txt) · [模型卡](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/9217f5db79a29953eb74d5343926648285ec7e67)|

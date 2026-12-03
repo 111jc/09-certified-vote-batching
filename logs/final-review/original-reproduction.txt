@@ -1,0 +1,10 @@
+SHA-256 verified for 993 files.
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.278s
+
+OK
+Kernel build and axiom report saved to lean-build.txt
+Audited 4608 reference and 16997 timed tickets; wrote CONFIRMATION.md.
+Audited 1280 reference and 2559 timed tickets; wrote PAPER.md.
+Matched 32 rebuilt papers and result files byte for byte (JSONL after decompression).

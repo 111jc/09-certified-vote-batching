@@ -2,7 +2,11 @@
 
 为 K 票相对多数表决安排共享采样槽。当前领先票差 m 大于剩余票数 R 时停止，否则为该题授权至多 `min(R, 1 + (R-m)//2)` 票，按固定公平队列发出。每轮最后一票之前都无法触发严格锁定，因此该策略与严格逐票消耗同一前缀。速度还取决于积压题数、任务长度和排队次序。
 
-[研究论文初稿与主表](PAPER.md) · [独立确认实验](paper/CONFIRMATION.md) · [最近工作对照](RELATED_WORK.md) · [Lean 定理与边界](FORMALIZATION.md)
+[中文论文 PDF](paper/zh.pdf) · [English paper PDF](paper/en.pdf) · [中英文论文构建方法](paper/BUILD.md) · [终审报告](AUDIT.md)
+
+**Parallel Sampling That Preserves a Fixed-Budget Plurality Vote** · 梁家聪（Jiacong Liang）· 双语研究报告与软件复现包 v1.0.0。两题三槽下，K=8 小试节省 11.82%（95% 区间 3.72%–19.04%），K=16 独立确认节省 3.02%（1.68%–4.28%）。八题积压的四块探索性实机比较平均慢 0.84%。安全批量在两组独立题上的 160 个端点均与完整预算一致。
+
+[完整实验记录与详细表](PAPER.md) · [独立确认实验](paper/CONFIRMATION.md) · [最近工作对照](RELATED_WORK.md) · [Lean 定理与边界](FORMALIZATION.md) · [引用元数据](CITATION.cff)
 
 ## 一条最小复现命令
 
@@ -57,4 +61,4 @@ python -m study.report --config config/expanded.json --data .cache/split-expande
 
 study/votes.py 实现规范化、严格锁定、Li 精确证书和 ASC。study/scheduler.py 同时驱动物理和逻辑时钟的分派。study/audit.py 独立验证全量请求与槽位轨迹。study/report.py、study/secondary.py 和 study/confirmation.py 生成表格与论文。K=32 在归档票流上复算，主表使用真实 GPU 生成。
 
-原创代码、证明和自建数据采用 MIT。GSM8K 的 MIT 声明、官方模型的 Apache-2.0 许可和推理引擎的 MIT 声明都随仓库存档。大文件位于被 Git 忽略的 .cache，发行内容包括固定版本的获取程序。[依赖与再分发说明](DEPENDENCIES.md) · [项目许可](LICENSE)
+原创代码、证明和自建数据采用 MIT，新双语 IEEE 格式研究报告和原创图采用 CC BY 4.0。既往 MIT 授权继续有效。GSM8K 的 MIT 声明、官方模型的 Apache-2.0 许可和推理引擎的 MIT 声明均随仓库存档。大文件位于被 Git 忽略的 .cache，发行内容包括固定版本的获取程序。[依赖与再分发说明](DEPENDENCIES.md) · [许可适用范围](LICENSE-SCOPE.md)

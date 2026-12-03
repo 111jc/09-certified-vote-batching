@@ -1,0 +1,185 @@
+% Both language editions use this source, bibliography, figure and numerical tables.
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx}
+\usepackage{fontspec}
+\setmainfont{texgyretermes-regular.otf}[BoldFont=texgyretermes-bold.otf,ItalicFont=texgyretermes-italic.otf,BoldItalicFont=texgyretermes-bolditalic.otf]
+\ifChinese
+  \usepackage{xeCJK}
+  \setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf,ItalicFont=FandolKai-Regular.otf]
+  \setCJKsansfont{FandolHei-Regular.otf}[BoldFont=FandolHei-Bold.otf]
+  \newcommand{\Bi}[2]{#2}
+  \renewcommand{\abstractname}{摘要}
+  \renewcommand{\IEEEkeywordsname}{关键词}
+  \renewcommand{\refname}{参考文献}
+  \renewcommand{\proofname}{证明}
+  \renewcommand{\tablename}{表}
+  \renewcommand{\figurename}{图}
+\else
+  \newcommand{\Bi}[2]{#1}
+\fi
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage[hidelinks]{hyperref}
+\usepackage{balance,needspace}
+\newtheorem{proposition}{\Bi{Proposition}{命题}}
+\newcommand{\Gsm}{GSM8K}
+\newcommand{\Arith}{\Bi{Executable}{自建算术}}
+\newcommand{\MFull}{\Bi{Full budget}{完整预算}}
+\newcommand{\MStrict}{\Bi{Strict, one at a time}{严格逐票}}
+\newcommand{\MFixed}{\Bi{Strict, fixed four}{严格固定四票}}
+\newcommand{\MRound}{\Bi{Uncapped round robin}{轮转预发}}
+\newcommand{\MLiOne}{\Bi{Li, one at a time}{Li 证书逐票}}
+\newcommand{\MLiFour}{\Bi{Li, fixed four}{Li 证书固定四票}}
+\newcommand{\MLiWave}{\Bi{Li, safe wave}{Li 证书安全批量}}
+\newcommand{\MAsc}{ASC (.95)}
+\newcommand{\MSafe}{\Bi{Strict, safe wave}{严格安全批量}}
+\newcommand{\reporturl}{https://github.com/111jc/09-certified-vote-batching}
+\input{generated/panels.tex}
+\input{generated/baselines.tex}
+\input{generated/quality.tex}
+\begin{document}
+\title{\Bi{Parallel Sampling That Preserves a Fixed-Budget Plurality Vote}{保持固定预算票选结果的并行采样}}
+\author{\IEEEauthorblockN{\Bi{Jiacong Liang}{梁家聪}}\IEEEauthorblockA{\Bi{Research report}{研究报告}\quad 2026-12-03}}
+\maketitle
+\begin{abstract}
+\Bi{Multiple questions can share sampling slots after an exact stopping rule has been chosen. We derive a tight per-question wave width that preserves the first strict-lock prefix for every ordered vote sequence and verify it in Lean. In two independently selected test panels, all 160 question decisions matched their full budgets. With three slots and two questions per workload, the safe wave reduced mean measured makespan by 11.82\% (95\% paired interval 3.72--19.04\%) at $K=8$, and by 3.02\% (1.68--4.28\%) at $K=16$, using exactly the sequential rule's votes. The first interval crosses the prespecified 5\% threshold and the second lies inside the equivalence band. Regrouping the pilot questions eight at a time gave a 0.84\% slowdown across four workloads. A preserved plurality can be wrong: 80 of 88 early locks on the confirmation panel selected incorrect answers.}
+{多道题共享采样槽时，即使提前停止规则已经确定，每轮发多少票仍会影响整批耗时。本文推导单题安全批量的紧上界，并用 Lean 验证对任意有序票流均能保持首次严格锁定的位置。两组独立抽取的测试题共 160 道，所有决策均与完整预算一致。在三槽、每批两题的实机实验中，两法用票完全相同，$K=8$ 时安全批量的平均整批耗时下降 11.82\%（配对 95\% 区间 3.72--19.04\%），$K=16$ 时下降 3.02\%（1.68--4.28\%）。前一区间跨过预设的 5\% 门槛，后一区间落入等效范围。将小试题重组为四个八题批次后，安全批量平均慢 0.84\%。保持赢家也会保持错误答案，确认组提前锁定的 88 题中有 80 题答错。}
+\end{abstract}
+\begin{IEEEkeywords}
+\Bi{inference-time computation, plurality voting, scheduling, formal verification}{推理时计算，相对多数投票，调度，形式化验证}
+\end{IEEEkeywords}
+
+\section{\Bi{Introduction}{引言}}
+\Bi{Self-consistency samples several solutions and selects the most frequent answer~\cite{wang2023}. Once no remaining sequence of votes could displace the current leader, generation can stop~\cite{li2026}. A single outstanding request per question saves work but may leave slots idle. Submitting speculative requests can fill those slots while spending votes beyond the first certified decision. The practical question is how much concurrency a question can use without issuing such a surplus.}
+{自一致性通过多次采样选择最常出现的答案~\cite{wang2023}。当所有可能的续票都无法改变赢家时，可以停止生成~\cite{li2026}。逐题只保留一条在途请求会留下空槽。预发更多请求可以填满这些槽，也可能为已经可以决定的题多花票数。本文考察每道题在首次严格锁定之前能够安全使用多少并发。}
+
+\Bi{Our contributions are a tight authorization width, an ordered dispatcher shared by live inference and replay, and a paired hardware evaluation of endpoints, work and elapsed time. A two-question counterexample shows how schedules with identical work can have different makespans.}
+{本文给出紧的发票上限，实现实机推理与离散事件重放共用的有序调度器，并在配对实验中分别核对赢家、工作量和耗时。一个两题反例说明，数学保证仍然允许不同调度的耗时次序反转。}
+
+\begin{table*}[!t]
+\centering\small
+\caption{\Bi{Measured three-slot makespan. $Q$ is the number of questions per workload. Savings are sequential minus safe wave, with paired 95\% intervals. Both policies used the same total votes and tokens.}{三槽实机完工时间，$Q$ 为每批题数。节省取严格逐票减安全批量，方括号为配对 95\% 区间。两法消耗的总票数和 token 数相同。}}\label{tab:panels}
+\begin{tabular}{@{}rrrrrrcrr@{}}\toprule
+$K$ & $Q$ & \Bi{Blocks}{块数} & \Bi{Seq. (s)}{逐票（秒）} & \Bi{Wave (s)}{批量（秒）} & \Bi{Saving (s)}{节省（秒）} & \Bi{Saving (\%)}{节省（\%）} & \Bi{Votes}{票数} & \Bi{Tokens}{Token 数}\\\midrule
+\PanelData
+\bottomrule\end{tabular}
+\end{table*}
+
+\begin{table*}[!t]
+\centering\small
+\caption{\Bi{Confirmation panel ($K=16$, 64 workloads). The proposed strict safe wave averages 2.539 s. Positive differences favor it. Votes and tokens are totals. Request p95 is in ms. GPU is time-weighted busiest-engine activity (\%).}{确认组（$K=16$，64 个负载）。严格安全批量平均 2.539 秒，差值为正表示它更快。票数及 token 为总量。单票 p95 单位为毫秒，GPU 为最忙引擎的时长加权忙碌率（\%）。}}\label{tab:all}
+\begin{tabular}{@{}lrrcrrrr@{}}\toprule
+\Bi{Policy}{策略}&\Bi{Mean (s)}{均值（秒）}&$\Delta$ (s)&$\Delta$ \% [95\%]&\Bi{Votes}{票数}&\Bi{Tokens}{Token 数}&p95&GPU\\\midrule
+\BaselineData
+\bottomrule\end{tabular}
+\end{table*}
+
+\section{\Bi{Related Work}{相关工作}}
+\Bi{Li and Li characterize reachable winners under a fixed call budget. Their singleton-reachability certificate accounts for tie priority, and their physical experiments include sequential, four-call and fully parallel execution~\cite{li2026}. We credit that certificate separately and compare its one-at-a-time and four-call variants, as well as our batching adaptation of it. The variable studied here is the amount of authorized work on each ordered prefix while several questions compete for the same slots.}
+{Li 与 Li 刻画了固定调用预算下的可达赢家。其单例可达证书考虑平票优先级，实机实验已覆盖逐票、四票和完全并行~\cite{li2026}。本文沿用该证书，分别比较逐票、固定四票以及本文为其适配的批量规则。新增的实验变量是多题共享槽时，在每个有序前缀上给单题授权多少工作。}
+
+\Bi{Adaptive-Consistency (ASC) uses a posterior stopping criterion and can change the winner of a particular finite sequence~\cite{aggarwal2023}. Certaindex uses stability estimates for early exit and resource scheduling in Dynasor~\cite{fu2025}. We measure ASC as a quality--cost reference. Our obligations are pathwise equality to a prespecified budget and accounting for every issued request.}
+{Adaptive-Consistency（ASC）按后验置信度停止，允许改变某次有限采样的赢家~\cite{aggarwal2023}。Certaindex 在 Dynasor 中利用稳定度做早退和资源调度~\cite{fu2025}。本文用 ASC 作质量与成本参照，并对精确方法逐票检查固定预算端点、计入所有已发请求。}
+
+\section{\Bi{Vote Model and Scheduler}{投票模型与调度}}
+\Bi{Fix a nonempty tape of $K$ unit votes and a deterministic priority for ties. The alphabet admits at least two distinct classes and decidable equality. It may be infinite. Unseen classes have count zero. At an ordered prefix of length $t$, write $R=K-t$ and let $m$ be the largest count minus the second largest among distinct classes. At an empty prefix or a tie for first, $m=0$. At $R=0$ apply the fixed selector.}
+{固定含 $K$ 张单位票的非空票流，以及确定性的平票优先级。答案空间含至少两个类别，类别相等性可判定，可有无限类别。未见类别计零票。有序前缀长为 $t$，记 $R=K-t$。在两个不同类别中取最高票和次高票，差记为 $m$。空前缀或并列第一时 $m=0$。当 $R=0$ 时按固定规则结算。}
+
+\begin{proposition}
+\Bi{If $m>R$, every continuation of at most $R$ votes keeps the current leader strictly ahead.}{若 $m>R$，任一长度至多为 $R$ 的续列都使当前第一名保持严格领先。}
+\end{proposition}
+\begin{proof}
+\Bi{A rival can gain at most $R$ votes and the leader loses none. This includes a previously unseen rival.}{任何对手至多新增 $R$ 票，第一名已有的票数保持不减。该界同样覆盖此前未见的对手。}
+\end{proof}
+\Needspace{7\baselineskip}
+\begin{proposition}
+\Bi{For $R>0$, $m\le R$, authorize at most}{若 $R>0$ 且 $m\le R$，每轮最多授权}
+\begin{equation}
+ b=\min\{R,\,1+\lfloor(R-m)/2\rfloor\}. \label{eq:width}
+\end{equation}
+\Bi{The first $b-1$ votes cannot trigger the strict condition. If $b<R$, some continuation triggers it on vote $b$.}{前 $b-1$ 票均无法触发严格条件。若 $b<R$，存在在第 $b$ 票恰好触发的续列。}
+\end{proposition}
+\begin{proof}
+\Bi{After $j$ votes the new leader has at most the old highest count plus $j$. At least one of the old top two differs from the new leader and still has at least the old second count. Hence $m'\le m+j$ even after a change of leader. For $j<b$, $2j\le R-m$, so $m'\le R-j$. For tightness, assign each new vote to an old leader, choosing any class at the empty prefix. The gap is then exactly $m+j$, which exceeds $R-j$ at $j=b$ when $b<R$. If $b=R$, the budget itself is exhausted.}
+{新增 $j$ 票后，新第一名至多取得旧最高票数加 $j$。旧前两名中至少一个与新第一名不同，且仍有至少旧次高票数。因此即使第一名更换，仍有 $m'\le m+j$。若 $j<b$，则 $2j\le R-m$，故 $m'\le R-j$。为达到上界，将续票全部投给旧第一名，空前缀时任选一类。此时新票差恰为 $m+j$。若 $b<R$，在 $j=b$ 时已经严格超过 $R-j$。若 $b=R$，预算本身已用尽。}
+\end{proof}
+
+\Bi{Each question issues consecutive, unique ticket indices. A circular queue grants one ticket per visit up to the current horizon. A completion frees its physical slot immediately. Results can update counts only through the largest contiguous prefix, and the next wave begins after the current horizon is committed. Thus a wave cannot pass the first strict lock or the cap. Iterating yields the same stopping index and winner as strict sequential sampling. Statistical independence of votes is unnecessary. In Lean 4.19.0, \texttt{gap\_growth}, \texttt{no\_early\_lock} and \texttt{width\_tight} establish the bounds. \texttt{ordered\_lock} assumes that a buffered value matches its source index and only the next index commits. \texttt{ordered\_terminal} covers a tied endpoint. Slot ownership and transport are checked against runtime events.}
+{各题按顺序分配唯一票号。循环队列每次访问最多发一票，直至当前窗口的上限。请求返回即释放物理槽，只有连续的有序前缀才能更新票数，整窗提交后才开下一窗。因此每轮都不会跨过首次严格锁定或预算终点。反复应用便得到与严格逐票相同的停止位置和赢家，证明允许票之间相关。Lean 4.19.0 的 \texttt{gap\_growth}、\texttt{no\_early\_lock} 与 \texttt{width\_tight} 核验上述界。\texttt{ordered\_lock} 假设缓冲值匹配原始票号且只提交下一票。\texttt{ordered\_terminal} 覆盖终局平票。槽所有权和回执关联通过运行事件核对。}
+
+\Bi{The published open-answer rule compares each observed rival given all $R$ remaining votes with the leader under the tie priority, and requires the leader count to exceed $R$ for unseen rivals~\cite{li2026}. Our unbounded integer convention admits an unseen rival of higher priority. For the batching adaptation of this certificate, equality $m=R$ can already matter. We use $\min\{R,\max(1,\lceil(R-m)/2\rceil)\}$ at an undecided prefix.}
+{已发表的开放答案证书将每个已见对手加上全部 $R$ 票后按平票优先级与第一名比较，并要求第一名票数严格大于 $R$ 以防未见对手~\cite{li2026}。本文的无界整数约定允许优先级更高的未见对手。在适配此证书时，$m=R$ 已可能触发，故在尚未决定的前缀使用 $\min\{R,\max(1,\lceil(R-m)/2\rceil)\}$。}
+
+\section{\Bi{Experimental Design}{实验设置}}
+\Bi{Each two-question workload contains an integer-answer GSM8K item~\cite{cobbe2021} and an executable arithmetic word problem. GSM development and test items come from different official files. Arithmetic templates recur across splits with distinct parameter ranges. The pilot uses 4 development and 16 test workloads, and the follow-on has 8 and 64 with disjoint prompts and GSM source rows. The pilot's primary budget was $K=8$. The $K=16$ follow-on configuration was present in the initial repository, and its actual items and execution profile were frozen after the pilot and before follow-on generation. The eight-question ablation regroups the entire pilot test panel into four workloads after its results were known.}
+{每个两题负载包含一道金标为整数的 GSM8K 题~\cite{cobbe2021}和一道带可执行算式的自建文字题。GSM 开发和测试题分别来自官方不同文件。自建题跨划分复用模板，参数范围分离。小试含 4 个开发块、16 个测试块，后续确认含 8 个开发块、64 个测试块，两轮题文和 GSM 行互不重叠。小试主预算为 $K=8$。初始仓库已有 $K=16$ 确认配置，具体题目与执行方案在小试结束后、确认采样前冻结。八题消融在小试结果已知后将全部小试测试题重组为四块。}
+
+\Bi{Three single-slot llama.cpp b6421 contexts share one Radeon 780M. The official Qwen2.5-0.5B-Instruct Q4\_K\_M model~\cite{qwen} returns a direct numeric answer with a cap of 16 generated tokens, temperature .7, top-$p$ .9 and top-$k$ 40. Integers, correctly grouped thousands, and zero fractional parts are canonicalized. All other strings vote for one invalid class. Ties prefer the smaller integer, followed by the invalid class. Each question has 32 prespecified seeds. A development failure reproduced the same invalid class but different token IDs with the same seed and slot. The fixed Vulkan profile disables FP16 and cooperative matrices and uses F32 KV. Every timed ticket was compared to its stored reference text, token IDs, length and stop reason.}
+{三个单槽 llama.cpp b6421 上下文共享一张 Radeon 780M。采用官方 Qwen2.5-0.5B-Instruct Q4\_K\_M 模型~\cite{qwen}，要求直接输出数字，生成上限为 16 个 token，温度 .7、top-$p$ 为 .9、top-$k$ 为 40。解析器接受整数、合法千位分隔和全零小数，其他字符串均投给同一个无效类。平票取较小整数，无效类排在最后。每题预定 32 个种子。开发中，同种子同槽曾产生不同 token 而同属无效类。冻结的 Vulkan 配置关闭 FP16 与合作矩阵，采用 F32 KV。每张计时票都与参考原文、token ID、长度和结束原因逐项核对。}
+
+\Bi{Comparators share the same queue, seed bank and slots. Full issues $K$ votes. Strict and Li are run sequentially or in groups of four. Uncapped round robin checks the strict prefix but drains outstanding tickets. ASC stops when the posterior probability from the leading two counts exceeds or equals .95. For every policy we charge all issued tickets including overshoot. The model and scheduler receive no gold answers or future service times in their decision inputs.}
+{各方法共用队列、种子库和槽数。完整组发满 $K$ 票。严格证书和 Li 证书分别采用逐票和固定四票。轮转预发组检查有序严格锁定，并排空在途票。ASC 在头两名票数对应的后验概率达到 .95 时停止。各方法均计入已发出的所有票，包括超发。模型提示和调度决策输入均不使用金标或未来服务时长。}
+
+\Bi{Wall-clock makespan runs from simultaneous admission to final drain and decision, after warm-up. Method order is pseudorandomized within each workload. The primary saving is $100(1-\bar T_{\rm wave}/\bar T_{\rm seq})$. Percentile intervals resample paired workloads 10,000 times. The prespecified useful-speedup criterion is a lower 95\% bound above 5\%, and the equivalence band is $\pm5$\%. Secondary comparisons use pointwise intervals. Output accuracy uses independent gold answers.}
+{预热后，从整批同时到达到最后一条请求排空并结算，测量实际墙钟时间。每块内按预定种子打乱方法顺序。主降幅为 $100(1-\bar T_{\rm wave}/\bar T_{\rm seq})$。百分位区间按配对工作负载重抽 10,000 次。预设有意义加速要求 95\% 区间下限超过 5\%，等效区间为 $\pm5$\%。次要比较使用逐项区间。数学准确率以独立金标判定。}
+
+\section{\Bi{Results and Discussion}{结果与讨论}}
+\Bi{Table~\ref{tab:panels} reports the two disjoint panels and the regrouping experiment. The pilot had a positive timing difference with a lower bound of 3.72\%, below the useful-effect threshold. The confirmation interval lies wholly inside the equivalence band despite a positive mean saving. Comparing panels also changes the questions and run period, so the difference between these estimates cannot identify a causal budget effect. At eight questions the queue can fill slots across questions and the observed saving turned slightly negative. Four paired workloads give limited precision about other queues.}
+{表~\ref{tab:panels} 给出两组互斥题和重组实验。小试耗时降幅为正，下限 3.72\% 低于有意义差异阈值。确认组平均耗时虽有下降，整个区间仍落入等效范围。两轮的题目与运行时段同时变化，因此预算的因果作用需要另做同题配对。积压八题时可跨题填充空槽，观察到的节省略为负值。四个配对负载对其他队列的推断能力有限。}
+
+\Bi{Table~\ref{tab:all} shows why omitted votes and latency require separate accounting. At $K=16$, the Li safe wave takes 2.487 s and saves a further 29 votes relative to the strict wave. The strict wave's saving against that stronger policy is $-2.08$\% (interval $[-3.84,0.04]$\%). ASC spends 1,614 votes and happens to match every full endpoint here. Four ones followed by four zeros give an explicit exception to an endpoint guarantee for ASC when ties favor zero.}
+{表~\ref{tab:all} 展示省票与耗时的差异。$K=16$ 时，Li 证书安全批量耗时 2.487 秒，比严格安全批量再少用 29 票。严格安全批量相对该强对照的节省为 $-2.08$\%（区间 $[-3.84,0.04]$\%）。ASC 使用 1,614 票，本组观察到的端点均与完整票选一致。若先出现四个一、再出现四个零且平票优先取零，ASC 的提前决定会改变完整赢家。}
+
+\Bi{Request tail latency rose from 505 to 791 ms in the pilot and from 358 to 571 ms in confirmation. The latter increase is 213 ms (95\% block-bootstrap interval 181--242 ms, 2,000 draws). GPU activity rose from 94.6\% to 97.5\% on the confirmation panel. We sampled Windows process/engine counters every 0.2 s and used blocks with at least 50\% time coverage. This measures engine busy time.}
+{单票尾延迟在小试中从 505 升至 791 毫秒，在确认组中从 358 升至 571 毫秒。后者增加 213 毫秒（按块重抽 2,000 次的 95\% 区间为 181--242 毫秒）。确认组 GPU 忙碌率从 94.6\% 升至 97.5\%。Windows 进程引擎计数器每 0.2 秒采样，仅在有效覆盖至少 50\% 的块上计算忙碌率，该量衡量引擎活动时间。}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=.94\columnwidth,height=4.0cm,scale only axis=false,
+ xmin=-8,xmax=55,ymin=.55,ymax=3.50,ytick={1,2,3},
+ yticklabels={$8/8$,$16/2$,$8/2$},ylabel={$K/Q$},
+ xlabel={\Bi{Mean makespan saved (\%)}{平均完工时间降幅（\%）}},
+ xtick={0,10,20,30,40,50},axis x line*=bottom,axis y line*=left,
+ tick label style={font=\scriptsize},label style={font=\footnotesize},
+ legend style={font=\scriptsize,draw=none,at={(.5,1.01)},anchor=south,legend columns=2},
+ grid=major,grid style={gray!17}]
+\draw[gray,densely dashed] (axis cs:5,.55)--(axis cs:5,3.49);
+\addplot+[only marks,mark=*,mark size=1.9pt,teal!75!black,
+ error bars/.cd,x dir=both,x explicit] table[x=physical,y expr=\thisrow{row}+.11,x error minus=plo,x error plus=phi,col sep=comma]{generated/forest.csv};
+\addlegendentry{\Bi{Measured}{实机}}
+\addplot+[only marks,mark=square,mark size=1.9pt,black,
+ error bars/.cd,x dir=both,x explicit] table[x=replay,y expr=\thisrow{row}-.11,x error minus=rlo,x error plus=rhi,col sep=comma]{generated/forest.csv};
+\addlegendentry{\Bi{Fixed-time replay}{定时长重放}}
+\end{axis}
+\end{tikzpicture}
+\caption{\Bi{Strict safe wave versus sequential. Bars are pointwise 95\% workload intervals. Replay fixes each ticket's measured service time. The dashed line is the 5\% criterion.}{严格安全批量相对逐票的节省。误差线为工作负载的逐项 95\% 区间。重放固定每张票的实测服务时长。虚线表示 5\% 门槛。}}\label{fig:replay}
+\end{figure}
+
+\Bi{Figure~\ref{fig:replay} compares physical runs with discrete-event replay. The two-question pilot saved 38.0\% in replay and 11.82\% on hardware. Replay assumes service times fixed as concurrency changes. Controlled $K=16$ replays additionally varied consensus (16:0, 15:1, 9:7 and 8:8), backlog and service-length skew to isolate queue behavior. A deterministic latency counterexample needs two slots and two questions with two identical votes each. Give A durations $(2,1)$ and B durations $(1,2)$. After B's first completion, strict sequential starts B's long request and the safe queue starts A's short one. Both spend four votes and finish in 3 and 4 units respectively.}
+{图~\ref{fig:replay} 对照实机与离散事件重放。两题小试中，重放给出 38.0\% 的降幅，实机为 11.82\%。重放假设并发改变后每张票的服务时长固定。另在 $K=16$ 的受控重放中改变共识（16:0、15:1、9:7、8:8）、积压题数与服务时长离散程度，这些实验用于解释队列行为。确定性的耗时反例只需两槽两题，每题两张同类票。令 A 耗时为 $(2,1)$，B 为 $(1,2)$。B 的第一票先返回，严格逐票随即发 B 的长票，安全队列先发 A 的短票。两法都发四票，分别在第 3 和第 4 个时间单位结束。}
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{\Bi{Strict stopping and mathematical correctness. Early right/wrong counts exclude decisions at the cap. Invalid is a winning class.}{严格停止与数学正确性。提前锁对和锁错均只统计到达上限前的决定。无效列为无效类获胜的题数。}}\label{tab:gold}
+\begin{tabular}{@{}rlrrrrr@{}}\toprule
+$K$&\Bi{Data}{数据}&\Bi{Correct}{正确}&\Bi{Early +}{锁对}&\Bi{Early --}{锁错}&\Bi{Cap}{到顶}&\Bi{Invalid}{无效}\\\midrule
+\QualityData
+\bottomrule\end{tabular}
+\end{table}
+\Bi{Every strict safe-wave endpoint matched the full plurality (32/32 pilot, 128/128 confirmation). Table~\ref{tab:gold} uses gold answers instead. In confirmation, early stopping locked eight correct and 80 incorrect answers. Poor accuracy under this direct-answer protocol limits the task families to which these latency measurements transfer.}
+{严格安全批量的每个端点都与完整票选一致（小试 32/32，确认 128/128）。表~\ref{tab:gold} 另与金标比对。确认组提前锁对 8 题、锁错 80 题。直接短答协议下的低准确率限制了耗时结果可推广的任务范围。}
+
+\section{\Bi{Limitations}{局限}}
+\Bi{One integrated GPU, one small quantized model and a short generation cap define the physical study. Three independent decoding contexts submit work to the same device. Each policy ran once per workload. The intervals describe workload variation on this device. Day-to-day variation and prompt memorization during pretraining remain open questions. A fixed seed alone did not suffice in the preliminary profile. Real traffic with arrivals, longer reasoning and a batch-invariant continuous decoder is the most direct next test of the idle-slot explanation.}
+{实机研究限于一张集显、一个小型量化模型与较短的生成上限。三个独立解码上下文各自向同一设备发起计算。每个策略在每个负载上运行一次，区间描述本设备上的负载变化。跨日波动与预训练期间可能记忆题目的程度均待检验。开发阶段的失败说明同种子也可能出现轨迹分叉。下一步可在保证批形状不改变采样的连续批处理后端上交叉改变实际到达、长推理和积压题数，以检验空槽解释。}
+
+\section{\Bi{Conclusion and Reproducibility}{结论与复现}}
+\Bi{Equation~\eqref{eq:width} is a tight bound on work authorized before a strict first lock. Its latency benefit depends on queue depth and serving conditions. The release contains both editions, immutable vote banks, physical events, executable gold programs, Lean proofs and the negative controls. Run \texttt{python scripts/reproduce.py --lean} from the archived repository. The analysis uses Python 3.13.13 and Lean 4.19.0. Both editions import a common numerical source rebuilt from the release logs.}
+{式~\eqref{eq:width} 给出首次严格锁定前可授权工作的紧上界。能节省多少时间取决于队列深度和执行环境。发布包包含双语论文、固定票流、实机事件、可执行金标、Lean 证明与反例。在仓库根目录运行 \texttt{python scripts/reproduce.py --lean}。分析使用 Python 3.13.13 和 Lean 4.19.0，两版共享从发行日志重建的数值来源。}
+
+\Bi{\emph{Contribution and AI use.} The author supplied the research brief and authorized public release. OpenAI Codex assisted with literature review, implementation, Lean formalization, experiment execution, bilingual drafting and release checks. This is an independently released research report. Software and proofs are MIT-licensed. The new papers and original figure are CC BY 4.0.}{\emph{贡献与 AI 使用。}作者提供研究任务并授权公开。OpenAI Codex 参与文献核对、实现、Lean 形式化、实验执行、双语写作与发行复核。本成果以独立研究报告发布。软件及证明采用 MIT，新版论文及原创图采用 CC BY 4.0。}
+\par\noindent\href{\reporturl}{\Bi{Versioned code and data}{版本化代码与数据}}\quad\texttt{v1.0.0}
+\balance
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}
