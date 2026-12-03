@@ -7,6 +7,7 @@ authors:
     given-names: Jiacong
 version: v1.0.0
 date-released: 2026-12-03
+doi: "10.5281/zenodo.24773494"
 repository-code: "https://github.com/111jc/09-certified-vote-batching"
 url: "https://github.com/111jc/09-certified-vote-batching/releases/tag/v1.0.0"
 license: MIT

@@ -6,6 +6,8 @@
 
 **Parallel Sampling That Preserves a Fixed-Budget Plurality Vote** · 梁家聪（Jiacong Liang）· 双语研究报告与软件复现包 v1.0.0。两题三槽下，K=8 小试节省 11.82%（95% 区间 3.72%–19.04%），K=16 独立确认节省 3.02%（1.68%–4.28%）。八题积压的四块探索性实机比较平均慢 0.84%。安全批量在两组独立题上的 160 个端点均与完整预算一致。
 
+[GitHub Release v1.0.0](https://github.com/111jc/09-certified-vote-batching/releases/tag/v1.0.0) · [复现包版本 DOI 10.5281/zenodo.24773494](https://doi.org/10.5281/zenodo.24773494) · [归档与文件校验回执](RELEASE_RECEIPT.md)
+
 [完整实验记录与详细表](PAPER.md) · [独立确认实验](paper/CONFIRMATION.md) · [最近工作对照](RELATED_WORK.md) · [Lean 定理与边界](FORMALIZATION.md) · [引用元数据](CITATION.cff)
 
 ## 一条最小复现命令
